@@ -1,6 +1,6 @@
 # Reproducible scalability results
 
-The paper's initial scalability experiment (Sections IV-A and V-A, Table II)
+The paper's initial scalability experiment (Sections IV-A and V-A, Table III)
 uses the **original benchmark measurements recorded on 2026-09-15**.
 The versioned `raw_runs.csv` contains the measurements for individual runs;
 `summary.csv` contains statistics calculated from those measurements.

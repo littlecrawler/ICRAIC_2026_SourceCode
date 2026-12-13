@@ -46,15 +46,18 @@ flowchart LR
     end
 ```
 
-The safe dispatch lifecycle is:
+The default API uses tail retry. Each dispatch follows these steps when a task
+is available.
 
 1. Validate that the robot is registered, responsive, and idle.
 2. Pop the queue head while holding the queue lock.
 3. Attempt its zone lock without blocking.
-4. Requeue and report `ZoneBusy` on denial; otherwise mark the robot busy and
-   return the task together with its lock guard.
-5. Hold the guard during simulated work, release the zone, then complete the
-   task.
+4. If the zone is busy, move the task to the tail and return `ZoneBusy`.
+5. After acquiring the lock, recheck the worker. If the check fails, release
+   the lock and restore the task to the queue front.
+6. Mark the eligible worker as busy and return the task with its lock guard.
+   The worker holds the guard during service, releases the zone and records
+   completion.
 
 ## Quick start
 
@@ -150,11 +153,18 @@ includes inputs, per-task events, independent validation, and paired uncertainty
 estimates. The original measurements above support the manuscript's initial
 scalability experiment (Sections IV-A and V-A, Table III); the new results support
 the direct comparisons (Table IV). They are not pooled to calculate policy gains.
-Check the original rounded summaries independently with:
+
+From the repository root, use Node.js 22 or later to verify the SHA-256
+manifest and check the original summaries against the recorded runs.
 
 ```powershell
+node scripts/verify_snapshot.mjs
 node scripts/analyze_original_scalability.mjs benchmark-results
 ```
+
+The [policy comparison guide](benchmark-results/revision-20261006/README.md#reproduce)
+explains how to reconstruct the metrics from the 64,800 task records or run
+the experiment again.
 
 ## Repository availability
 

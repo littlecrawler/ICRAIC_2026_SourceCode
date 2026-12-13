@@ -3,9 +3,10 @@
 This dataset was measured on 2026-10-06. It contains **540 new runs and 64,800
 task executions**, separate from the 2026-09-15 scalability measurements in the
 parent directory. No row from the old experiment is relabeled as a new run.
-The revised paper presents the original scaling experiment first (Table II),
-followed by this direct comparison (Table III). Throughput ratios and confidence
-intervals here use only paired runs within this dataset.
+Table II describes the six workloads. Table III reports the original scaling
+experiment. Table IV compares the policies with three workers, and Fig. 3
+shows how throughput changes with worker count for three workloads.
+Throughput ratios and confidence intervals use only paired runs in this dataset.
 
 ## Policies and common implementation
 
@@ -17,8 +18,10 @@ intervals here use only paired runs within this dataset.
 - `ready_scan` (S): scan in queue order, trying each distinct zone at most once
   per call. Remove the first task whose zone can be locked, leaving skipped
   tasks in order. If all candidate zones are busy, retain the queue and sleep
-  1 ms. Its worst-case selection cost is O(Q + m), including bitmap creation
-  and deque removal, versus O(1) head selection for B/R.
+  1 ms. A Boolean array records which zones the worker has tried in this call.
+  With Q queued tasks and m zones, initializing the array, scanning the queue
+  and removing one task take O(Q + m) time in the worst case. B and R select
+  the head in O(1) time. These bounds exclude lock waits and retries.
 
 All policies use the same coordinator, zone mutexes, eligibility recheck,
 completion code, counters, heartbeat calls, and event instrumentation. They
@@ -64,16 +67,18 @@ workstation was used. Machine load and operating-system timing were not isolated
 Workers synchronize at a barrier. The epoch is set immediately before the main
 thread enters that barrier; task generation, initial enqueue, and thread creation
 are excluded. Makespan ends at the latest task completion, excluding thread joins
-and CSV output. Initial tasks have arrival time zero. The producer records the
-actual enqueue timestamp just before inserting each later batch; response time
-uses that timestamp rather than the nominal 200/400-ms deadline. OS timer
-resolution, scheduling, and sleep overshoot remain part of the measurement.
+and CSV output. Initial tasks have arrival time zero. The producer records a
+single arrival time before assembling and enqueuing each later batch.
+The later batches are scheduled for 200 and 400 ms. Timing each batch from
+its recorded arrival excludes the wait before release. OS timer resolution,
+scheduling, and sleep overshoot can affect the measurements.
 
 ## Metrics and independent checks
 
 - Throughput: completed tasks / makespan in seconds.
-- Response p95: nearest-rank 95th percentile of completion minus actual enqueue
-  time, computed within each run. Wait p95 uses service start minus enqueue.
+- Each run uses the nearest-rank rule for both p95 values. Both times start
+  at recorded arrival. Waiting time ends at service start and response time
+  ends at completion.
 - Denials: failed nonblocking zone acquisitions. B waits inside a mutex, so its
   zero denials must not be interpreted as zero contention. A scan can attempt
   multiple busy zones in one call. These counts do not measure CPU or energy.
