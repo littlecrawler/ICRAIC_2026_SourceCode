@@ -13,10 +13,9 @@ protocols and are analyzed separately.
 See the [point-by-point changes](docs/revision_changes.md) for the implementation
 and evidence added in this revision. All 14 automated tests pass locally.
 
-TARDEM (Task Allocation and Resource Dispatch Engine for Multi-Robot Systems)
-is a compact, in-process simulator for studying shared task dispatch, exclusive
-zone access, and heartbeat-based liveness monitoring. It makes the coordination
-state and failure modes small enough to inspect and reproduce.
+TARDEM is a compact, in-process simulator for studying shared task dispatch,
+exclusive zone access, and heartbeat-based liveness monitoring. It makes the
+coordination state and failure modes small enough to inspect and reproduce.
 
 This repository does not implement robot navigation, networking, sensing,
 actuation, or clinical safety. A passing simulation is not evidence that a
