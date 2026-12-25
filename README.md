@@ -133,6 +133,8 @@ separate local-output workflow.
 
 Unpublished manuscripts, figure assets, and submission materials are maintained
 locally. The `/paper/` and `/manuscript/` directories are Git-ignored.
+After publication, we will add the paper and its figures to this repository
+in accordance with the publisher's sharing policy.
 
 ## Experimental data used in the paper
 
