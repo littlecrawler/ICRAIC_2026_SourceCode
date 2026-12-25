@@ -24,10 +24,13 @@ The default output directory is `benchmark-results/local/`, which is ignored by
 Git. This prevents a reproduction run from silently replacing the paper's
 reviewed data snapshot. To use another scratch location, pass `--output PATH`.
 
-The benchmark asserts that every created task completes and that the queue is
-empty at the end of every run. It reports wall-clock throughput, 95th-percentile
-task completion latency, zone-lock denials, and Jain's fairness index over task
-allocations to workers.
+The benchmark checks that the completion count equals the number of tasks
+created and that the queue is empty at the end of each run. Timing starts
+just before the main thread enters the barrier and ends after it joins all
+worker threads. Throughput uses this full interval. Each run's p95 is the
+57th of the 60 completion times sorted from earliest to latest, all measured
+from the common start. The benchmark also reports zone-lock denials and
+Jain's index for completion counts across workers.
 
 ## Recorded environment
 

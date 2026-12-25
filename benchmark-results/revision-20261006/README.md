@@ -21,7 +21,8 @@ Throughput ratios and confidence intervals use only paired runs in this dataset.
   1 ms. A Boolean array records which zones the worker has tried in this call.
   With Q queued tasks and m zones, initializing the array, scanning the queue
   and removing one task take O(Q + m) time in the worst case. B and R select
-  the head in O(1) time. These bounds exclude lock waits and retries.
+  the head in O(1) time. These bounds exclude linear searches of the robot
+  registry, lock waits, and retries.
 
 All policies use the same coordinator, zone mutexes, eligibility recheck,
 completion code, counters, heartbeat calls, and event instrumentation. They
@@ -85,18 +86,19 @@ scheduling, and sleep overshoot can affect the measurements.
 - Jain fairness: square of total completions divided by worker count times the
   sum of squared worker completion counts. This measures count allocation,
   not duration-weighted effort, priorities, or deadlines.
-- Each run asserts expected task IDs exactly once, matching completion counters,
-  no queue residue, atomic zone occupancy at most one, and disjoint recorded
-  service intervals. The analysis script independently reconstructs latency,
+- Each expected task ID must appear exactly once in the completion log for
+  each run. IDs recur across runs. The checks also verify that the creation
+  and completion counts match, the queue ends empty, and no two workers use
+  the same zone concurrently. The analysis script independently reconstructs latency,
   makespan, throughput, and fairness from `task_events.csv`, verifies inputs
   against `workloads.csv`, and checks IDs and zone intervals.
 
 `summary.csv` reports means and sample SD. `paired_comparisons.csv` compares S
 with B and R, pairing equal workload/repetition/worker count and averaging
 per-run throughput ratios. It uses 10,000 paired bootstrap resamples with a
-fixed analysis seed and percentile 95% intervals. Ten repetitions are a small
-sample; intervals are descriptive for this host, not simultaneous significance
-tests or replication across machines. All 54 configuration summaries and all
+fixed analysis seed and percentile 95% intervals. Each interval describes
+ten paired repetitions on one host, without adjustment for multiple comparisons.
+All 54 configuration summaries and all
 36 ratio comparisons are retained, including unfavorable results.
 
 ## Measured findings
@@ -117,6 +119,22 @@ The source-level lower bound on makespan is the maximum of total requested
 service / worker count, per-zone requested service, and latest release + service.
 Thus the 80% hotspot limits ideal throughput to 125 tasks/s even with extra
 workers; three and six balanced zones permit 300 and 600 tasks/s respectively.
+
+## Reading Figure 3
+
+Table IV compares all six workloads with three workers. Figure 3 shows how
+throughput changes with 1, 3, and 6 workers under three different constraints.
+
+| Panel | Workload constraint | What to look for |
+|---|---|---|
+| Clustered rounds | The first 40 tasks require zone 0. | Ready scan can reach work in zones 1 and 2 while zone 0 is busy. |
+| Pharmacy hotspot | One zone serves 96 of 120 tasks. | Adding workers cannot raise the 125 tasks/s capacity bound. |
+| Multi-ward | Six zones each serve 20 tasks. | Six workers can use all six zones concurrently. |
+
+Each point uses `throughput_tasks_s_mean` in [summary.csv](summary.csv).
+Error bars extend one sample standard deviation (`throughput_tasks_s_sd`)
+above and below the mean of ten runs. The file includes all 54 combinations
+of workload, policy, and worker count.
 
 ## Reproduce
 

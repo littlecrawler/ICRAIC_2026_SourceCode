@@ -2,7 +2,9 @@
 
 [![CI](https://github.com/littlecrawler/ICRAIC_2026_SourceCode/actions/workflows/ci.yml/badge.svg)](https://github.com/littlecrawler/ICRAIC_2026_SourceCode/actions/workflows/ci.yml)
 
-**A Rust-based concurrency testbed for healthcare service robot coordination.**
+The **Task Allocation and Resource Dispatch Engine for Multi-Robot Systems
+(TARDEM)** is a Rust-based concurrency testbed for healthcare service robot
+coordination.
 
 The [2026-10-06 dispatch study](benchmark-results/revision-20261006/README.md)
 adds blocking FIFO and ready-scan policies alongside the original tail retry,
@@ -45,8 +47,9 @@ flowchart LR
     end
 ```
 
-The default API uses tail retry. Each dispatch follows these steps when a task
-is available.
+The default dispatch API, `dispatch_next_task`, uses tail retry (R).
+`dispatch_next_task_with_policy` also supports blocking FIFO (B) and ready
+scan (S). The steps below describe tail retry when a task is available.
 
 1. Validate that the robot is registered, responsive, and idle.
 2. Pop the queue head while holding the queue lock.
@@ -100,7 +103,7 @@ raw and aggregated CSV files to the Git-ignored `benchmark-results/local/`
 directory. This keeps new reproduction runs separate from the original
 2026-09-15 measurements used by the paper.
 
-| Workers | Mean throughput (tasks/s) | Mean run p95 (ms) | Mean denials | Jain fairness |
+| Workers | Mean throughput (tasks/s) | Mean per-run p95 completion time (ms) | Mean denials | Jain fairness |
 | ------: | ------------------------: | ----------------: | ------------: | ------------: |
 | 1 | 49.074 | 1161.474 | 0.0 | 1.0000 |
 | 2 | 98.123 | 590.254 | 0.0 | 1.0000 |
@@ -151,7 +154,8 @@ They directly compare three dispatch policies across six workload families with
 includes inputs, per-task events, independent validation, and paired uncertainty
 estimates. The original measurements above support the manuscript's initial
 scalability experiment (Sections IV-A and V-A, Table III); the new results support
-the direct comparisons (Table IV). They are not pooled to calculate policy gains.
+the direct comparisons (Table IV and [Fig. 3](benchmark-results/revision-20261006/README.md#reading-figure-3)).
+The two studies are analyzed separately.
 
 From the repository root, use Node.js 22 or later to verify the SHA-256
 manifest and check the original summaries against the recorded runs.
